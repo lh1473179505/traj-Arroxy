@@ -2,22 +2,14 @@ import log from 'electron-log/main.js'
 import {nonEmpty} from '@shared/format.js'
 import {unknownToMessage} from '@main/utils/errorFactory.js'
 import type {TokenProvider} from '@main/token/TokenProvider.js'
+import {classifyUrlIntent, extractUrlIntentYouTubeVideoId} from '@shared/urlIntent.js'
 
 const logger = log.scope('token')
 
-// Inline YT video-ID extractor — only call site that ever needed url.ts. The
-// PoT scrape only runs against YouTube URLs (gated by isYouTubeExtractor at
-// download-time), so this function only ever sees youtube.com / youtu.be hosts.
+// Thin wrapper over the shared extractor so TokenService stays aligned with
+// @shared/urlIntent (watch, youtu.be, AND shorts) without duplicating logic.
 function parseYouTubeVideoId(url: string): string | null {
-	try {
-		const parsed = new URL(url)
-		const host = parsed.hostname.toLowerCase()
-		if (host === 'youtu.be') return parsed.pathname.slice(1).split('?')[0] || null
-		if (host.endsWith('youtube.com')) return parsed.searchParams.get('v')
-		return null
-	} catch {
-		return null
-	}
+	return extractUrlIntentYouTubeVideoId(classifyUrlIntent(url))
 }
 
 const TTL_MS = 5 * 60 * 60 * 1_000 // 5 hours — within ~6 h token lifetime

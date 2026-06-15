@@ -101,6 +101,17 @@ describe('TokenService.mintTokenForUrl', () => {
 		expect(cache?.token).toBe('token-xyz')
 		expect(cache?.visitorData).toBe('visitor-abc')
 	})
+
+	it('extracts 11-char video id from youtube shorts URL instead of passing full URL as binding', async () => {
+		const provider = makeProvider({getVisitorData: vi.fn().mockResolvedValue('')})
+		const service = new TokenService(provider)
+
+		await service.mintTokenForUrl('https://www.youtube.com/shorts/dQw4w9WgXcQ')
+
+		expect(provider.mintToken).toHaveBeenCalledOnce()
+		// binding should be the bare 11-char video id, not the full URL
+		expect(provider.mintToken).toHaveBeenCalledWith('dQw4w9WgXcQ')
+	})
 })
 
 describe('TokenService.invalidateCache', () => {
