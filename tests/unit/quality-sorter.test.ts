@@ -63,6 +63,16 @@ describe('sortFormatsByQuality', () => {
 		expect(sortFormatsByQuality(single)).toHaveLength(1)
 	})
 
+	it('sorts 3840x2160 above 1920x1080 (WxH uses smaller dimension as height)', () => {
+		const sorted = sortFormatsByQuality([video('fhd', '1920x1080'), video('uhd', '3840x2160')])
+		expect(sorted.map(f => f.resolution)).toEqual(['3840x2160', '1920x1080'])
+	})
+
+	it('sorts 2160p60 HDR above 1080p', () => {
+		const sorted = sortFormatsByQuality([video('lower', '1080p'), video('higher', '2160p60 HDR', 60)])
+		expect(sorted.map(f => f.resolution)).toEqual(['2160p60 HDR', '1080p'])
+	})
+
 	it('does not mutate the original array', () => {
 		const original = [video('b', '720p'), video('a', '1080p')]
 		const copy = [...original]
