@@ -63,6 +63,17 @@ describe('sortFormatsByQuality', () => {
 		expect(sortFormatsByQuality(single)).toHaveLength(1)
 	})
 
+	it('treats WxH as the smaller dimension (3840x2160 > 1920x1080)', () => {
+		const sorted = sortFormatsByQuality([video('wxga', '1920x1080'), video('uhd', '3840x2160')])
+		expect(sorted.map(f => f.formatId)).toEqual(['uhd', 'wxga'])
+	})
+
+	it('sorts 2160p60 HDR above 1080p', () => {
+		const sorted = sortFormatsByQuality([video('fhd', '1080p'), video('uhd-hdr', '2160p60 HDR')])
+		expect(sorted[0].formatId).toBe('uhd-hdr')
+		expect(sorted[1].formatId).toBe('fhd')
+	})
+
 	it('does not mutate the original array', () => {
 		const original = [video('b', '720p'), video('a', '1080p')]
 		const copy = [...original]
