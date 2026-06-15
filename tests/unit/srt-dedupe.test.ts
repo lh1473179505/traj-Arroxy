@@ -38,6 +38,26 @@ describe('dedupeSrt', () => {
 		expect(dedupeSrt('')).toBe('')
 	})
 
+	it('preserves a bare number in cue text instead of treating it as a sequence number', () => {
+		const srt = [
+			'1',
+			'00:00:01,000 --> 00:00:02,000',
+			'The answer is',
+			'42',
+			'',
+			'2',
+			'00:00:03,000 --> 00:00:04,000',
+			'Next line',
+		].join('\n')
+
+		const result = dedupeSrt(srt)
+
+		// "42" must survive as cue text, not be swallowed as a sequence number
+		expect(result).toContain('42')
+		// The second cue must also be present
+		expect(result).toContain('Next line')
+	})
+
 	it('does not crash on malformed input — entries without timecodes are skipped', () => {
 		const garbage = 'not an srt\n\nrandom\n\nlines\n'
 		expect(() => dedupeSrt(garbage)).not.toThrow()

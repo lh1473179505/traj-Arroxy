@@ -23,10 +23,23 @@ function formatSrt(cues: Iterable<Cue>): string {
 }
 
 function parseSrtCues(content: string): Cue[] {
-	const nonEmpty = content
-		.split('\n')
-		.map(l => l.replace(/\r$/, ''))
-		.filter(l => l.trim().length > 0)
+	const rawLines = content.split('\n').map(l => l.replace(/\r$/, ''))
+	// Track which non-empty lines follow a blank line (or file start) so we can
+	// distinguish a genuine SRT sequence-number line from a number that is part
+	// of a cue's text.  A sequence number only appears at the *start* of an SRT
+	// block, i.e. after at least one blank line.
+	const nonEmpty: string[] = []
+	const afterBlank = new Set<number>()
+	let prevBlank = true
+	for (const l of rawLines) {
+		if (l.trim().length === 0) {
+			prevBlank = true
+		} else {
+			if (prevBlank) afterBlank.add(nonEmpty.length)
+			nonEmpty.push(l)
+			prevBlank = false
+		}
+	}
 	const cues: Cue[] = []
 	let i = 0
 	while (i < nonEmpty.length) {
@@ -39,8 +52,11 @@ function parseSrtCues(content: string): Cue[] {
 		let j = i + 1
 		while (j < nonEmpty.length) {
 			if (parseSrtTimecode(nonEmpty[j])) break
-			// SRT index line (bare number) followed by a timecode signals a new cue boundary.
-			if (INDEX_LINE_RE.test(nonEmpty[j].trim()) && j + 1 < nonEmpty.length && parseSrtTimecode(nonEmpty[j + 1])) break
+			// SRT index line (bare number) followed by a timecode signals a new cue
+			// boundary — but only when the number appeared after a blank-line gap,
+			// which is where a real sequence number lives.  A bare number inside a
+			// cue's text (no preceding blank line) must be kept as content.
+			if (afterBlank.has(j) && INDEX_LINE_RE.test(nonEmpty[j].trim()) && j + 1 < nonEmpty.length && parseSrtTimecode(nonEmpty[j + 1])) break
 			textLines += nonEmpty[j] + '\n'
 			j++
 		}
