@@ -101,6 +101,51 @@ describe('sanitizeJobOptions', () => {
 			expect(result.overrides.embed.metadata).toBe(false)
 		})
 
+		it('embedOptionsNoMedia: isSubtitleOnly + description=true → conflict, description cleared', () => {
+			const result = sanitizeJobOptions(makeInput({isSubtitleOnly: true, embed: {chapters: false, metadata: false, thumbnail: false, description: true, thumbnailSidecar: false}}))
+			expect(result.conflicts).toContainEqual({code: 'embedOptionsNoMedia'})
+			expect(result.overrides.embed.description).toBe(false)
+		})
+
+		it('embedOptionsNoMedia: isSubtitleOnly + thumbnailSidecar=true → conflict, thumbnailSidecar cleared', () => {
+			const result = sanitizeJobOptions(makeInput({isSubtitleOnly: true, embed: {chapters: false, metadata: false, thumbnail: false, description: false, thumbnailSidecar: true}}))
+			expect(result.conflicts).toContainEqual({code: 'embedOptionsNoMedia'})
+			expect(result.overrides.embed.thumbnailSidecar).toBe(false)
+		})
+
+		it('embedOptionsNoMedia: isSubtitleOnly → all 5 embed booleans cleared', () => {
+			const result = sanitizeJobOptions(makeInput({isSubtitleOnly: true, embed: {chapters: true, metadata: true, thumbnail: true, description: true, thumbnailSidecar: true}}))
+			expect(result.conflicts).toContainEqual({code: 'embedOptionsNoMedia'})
+			expect(result.overrides.embed).toEqual({chapters: false, metadata: false, thumbnail: false, description: false, thumbnailSidecar: false})
+		})
+
+		it('mutating overrides.embed does not pollute input.embed', () => {
+			const inputEmbed: SanitizeInput['embed'] = {chapters: true, metadata: true, thumbnail: true, description: true, thumbnailSidecar: true}
+			const input = makeInput({isSubtitleOnly: true, embed: inputEmbed})
+			const result = sanitizeJobOptions(input)
+			// Decoupling: returned embed is a fresh object, not the input reference.
+			expect(result.overrides.embed).not.toBe(inputEmbed)
+			// Mutate every field on the returned overrides.
+			result.overrides.embed.thumbnail = false
+			result.overrides.embed.chapters = false
+			result.overrides.embed.metadata = false
+			result.overrides.embed.description = false
+			result.overrides.embed.thumbnailSidecar = false
+			// Input embed must remain untouched.
+			expect(input.embed).toEqual({chapters: true, metadata: true, thumbnail: true, description: true, thumbnailSidecar: true})
+			expect(inputEmbed).toEqual({chapters: true, metadata: true, thumbnail: true, description: true, thumbnailSidecar: true})
+		})
+
+		it('mutating overrides.embed on non-subtitle-only path does not pollute input.embed', () => {
+			const inputEmbed: SanitizeInput['embed'] = {chapters: false, metadata: false, thumbnail: true, description: false, thumbnailSidecar: false}
+			const input = makeInput({isSubtitleOnly: false, embed: inputEmbed})
+			const result = sanitizeJobOptions(input)
+			expect(result.overrides.embed).not.toBe(inputEmbed)
+			result.overrides.embed.thumbnail = false
+			expect(input.embed.thumbnail).toBe(true)
+			expect(inputEmbed.thumbnail).toBe(true)
+		})
+
 		it('embedOptionsNoMedia: isSubtitleOnly + all embeds false → no conflict', () => {
 			const result = sanitizeJobOptions(makeInput({isSubtitleOnly: true}))
 			const codes = result.conflicts.map(c => c.code)
