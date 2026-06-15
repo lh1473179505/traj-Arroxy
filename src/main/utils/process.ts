@@ -35,7 +35,7 @@ export function spawnFFmpeg(binaryPath: string, args: string[]): ChildProcessWit
 }
 
 export function splitStderrLines(text: string): string[] {
-	return text.split(/\r?\n/).flatMap(line => {
+	return text.split(/\r\n|\n|\r/).flatMap(line => {
 		const trimmed = line.trim()
 		return trimmed ? [trimmed] : []
 	})
