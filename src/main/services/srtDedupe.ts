@@ -23,10 +23,21 @@ function formatSrt(cues: Iterable<Cue>): string {
 }
 
 function parseSrtCues(content: string): Cue[] {
-	const nonEmpty = content
-		.split('\n')
-		.map(l => l.replace(/\r$/, ''))
-		.filter(l => l.trim().length > 0)
+	// First pass: build the non-empty line list while recording which entries
+	// were preceded by at least one blank line in the original content.
+	const rawLines = content.split('\n').map(l => l.replace(/\r$/, ''))
+	const nonEmpty: string[] = []
+	const prevBlank = new Set<number>() // indices in nonEmpty[] preceded by a blank line
+	let lastWasBlank = true // treat file start as a virtual blank so the very first cue is detected
+	for (const raw of rawLines) {
+		if (raw.trim().length === 0) {
+			lastWasBlank = true
+		} else {
+			if (lastWasBlank) prevBlank.add(nonEmpty.length)
+			nonEmpty.push(raw)
+			lastWasBlank = false
+		}
+	}
 	const cues: Cue[] = []
 	let i = 0
 	while (i < nonEmpty.length) {
@@ -39,8 +50,16 @@ function parseSrtCues(content: string): Cue[] {
 		let j = i + 1
 		while (j < nonEmpty.length) {
 			if (parseSrtTimecode(nonEmpty[j])) break
-			// SRT index line (bare number) followed by a timecode signals a new cue boundary.
-			if (INDEX_LINE_RE.test(nonEmpty[j].trim()) && j + 1 < nonEmpty.length && parseSrtTimecode(nonEmpty[j + 1])) break
+			// SRT index line (bare number) signals a new cue boundary only when
+			// preceded by a blank line — i.e. standard SRT block structure.
+			// Numbers that are part of the subtitle text (e.g. "42", "2024")
+			// are NOT preceded by a blank line and must be kept as text.
+			if (
+				INDEX_LINE_RE.test(nonEmpty[j].trim()) &&
+				prevBlank.has(j) &&
+				j + 1 < nonEmpty.length &&
+				parseSrtTimecode(nonEmpty[j + 1])
+			) break
 			textLines += nonEmpty[j] + '\n'
 			j++
 		}

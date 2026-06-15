@@ -42,4 +42,23 @@ describe('dedupeSrt', () => {
 		const garbage = 'not an srt\n\nrandom\n\nlines\n'
 		expect(() => dedupeSrt(garbage)).not.toThrow()
 	})
+
+	it('preserves numeric-only subtitle text lines (e.g. "42") that are not cue boundaries', () => {
+		const srt = [
+			'1',
+			'00:00:01,000 --> 00:00:04,000',
+			'The answer is',
+			'42',
+			'',
+			'2',
+			'00:00:05,000 --> 00:00:08,000',
+			'and counting',
+			'',
+		].join('\n')
+
+		const result = dedupeSrt(srt)
+
+		expect(result).toContain('The answer is\n42')
+		expect(result).toContain('and counting')
+	})
 })
