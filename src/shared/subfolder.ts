@@ -36,14 +36,14 @@ export function joinSubfolder(base: string, sub: string): string {
 // Sanitize a playlist title for use as a folder name. Strips or replaces
 // characters that are illegal on Windows/macOS/Linux and trims whitespace.
 export function safeFolderName(title: string): string {
-	return (
+	const sanitized =
 		title
 			.replace(/[<>:"/\\|?*\x00-\x1F]/g, '_') // eslint-disable-line no-control-regex
 			.replace(/\s+/g, ' ')
 			.trim()
 			.replace(/[. ]+$/, '') // no trailing dots or spaces (Windows)
-			.slice(0, SUBFOLDER_NAME_MAX) || 'Playlist'
-	)
+			.slice(0, SUBFOLDER_NAME_MAX)
+	return (!sanitized || RESERVED_NAMES.test(sanitized)) ? 'Playlist' : sanitized
 }
 
 export function effectiveOutputDir(base: string, enabled: boolean, subfolder: string): string {

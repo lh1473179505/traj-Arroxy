@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {isValidSubfolder, effectiveOutputDir, joinSubfolder, playlistBaseDir, splitDir} from '@shared/subfolder.js'
+import {isValidSubfolder, effectiveOutputDir, joinSubfolder, playlistBaseDir, safeFolderName, splitDir} from '@shared/subfolder.js'
 
 describe('isValidSubfolder', () => {
 	it('accepts ordinary names', () => {
@@ -87,6 +87,17 @@ describe('playlistBaseDir', () => {
 
 	it('falls back to the playlist title when the explicit subfolder is invalid', () => {
 		expect(playlistBaseDir('/home/user', true, 'CON', 'Road Trip')).toBe('/home/user/Road Trip')
+	})
+})
+
+describe('safeFolderName', () => {
+	it('returns the sanitized title for normal names', () => {
+		expect(safeFolderName('Road Trip')).toBe('Road Trip')
+	})
+
+	it('falls back to Playlist for DOS reserved names', () => {
+		expect(safeFolderName('CON')).toBe('Playlist')
+		expect(safeFolderName('com1')).toBe('Playlist')
 	})
 })
 
