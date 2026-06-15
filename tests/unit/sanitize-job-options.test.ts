@@ -101,6 +101,24 @@ describe('sanitizeJobOptions', () => {
 			expect(result.overrides.embed.metadata).toBe(false)
 		})
 
+		it('embedOptionsNoMedia: isSubtitleOnly + description=true → conflict, description cleared', () => {
+			const result = sanitizeJobOptions(makeInput({isSubtitleOnly: true, embed: {chapters: false, metadata: false, thumbnail: false, description: true, thumbnailSidecar: false}}))
+			expect(result.conflicts).toContainEqual({code: 'embedOptionsNoMedia'})
+			expect(result.overrides.embed.description).toBe(false)
+		})
+
+		it('embedOptionsNoMedia: isSubtitleOnly + thumbnailSidecar=true → conflict, thumbnailSidecar cleared', () => {
+			const result = sanitizeJobOptions(makeInput({isSubtitleOnly: true, embed: {chapters: false, metadata: false, thumbnail: false, description: false, thumbnailSidecar: true}}))
+			expect(result.conflicts).toContainEqual({code: 'embedOptionsNoMedia'})
+			expect(result.overrides.embed.thumbnailSidecar).toBe(false)
+		})
+
+		it('embedOptionsNoMedia: isSubtitleOnly + all embed options on → all five cleared', () => {
+			const result = sanitizeJobOptions(makeInput({isSubtitleOnly: true, embed: {chapters: true, metadata: true, thumbnail: true, description: true, thumbnailSidecar: true}}))
+			expect(result.conflicts).toContainEqual({code: 'embedOptionsNoMedia'})
+			expect(result.overrides.embed).toEqual({thumbnail: false, chapters: false, metadata: false, description: false, thumbnailSidecar: false})
+		})
+
 		it('embedOptionsNoMedia: isSubtitleOnly + all embeds false → no conflict', () => {
 			const result = sanitizeJobOptions(makeInput({isSubtitleOnly: true}))
 			const codes = result.conflicts.map(c => c.code)
@@ -122,16 +140,25 @@ describe('sanitizeJobOptions', () => {
 
 	describe('multiple conflicts', () => {
 		it('subtitle-only + all embed options on + embed mode → all 3 subtitle-only conflict codes', () => {
-			const result = sanitizeJobOptions(makeInput({isSubtitleOnly: true, subtitleMode: 'embed', sponsorBlockMode: 'remove', embed: {chapters: true, metadata: true, thumbnail: true, description: false, thumbnailSidecar: false}}))
+			const result = sanitizeJobOptions(makeInput({isSubtitleOnly: true, subtitleMode: 'embed', sponsorBlockMode: 'remove', embed: {chapters: true, metadata: true, thumbnail: true, description: true, thumbnailSidecar: true}}))
 			const codes = result.conflicts.map(c => c.code)
 			expect(codes).toContain('embedOptionsNoMedia')
 			expect(codes).toContain('sponsorBlockNoMedia')
 			expect(codes).toContain('subtitleEmbedNoMedia')
-			expect(result.overrides.embed.thumbnail).toBe(false)
-			expect(result.overrides.embed.chapters).toBe(false)
-			expect(result.overrides.embed.metadata).toBe(false)
+			expect(result.overrides.embed).toEqual({thumbnail: false, chapters: false, metadata: false, description: false, thumbnailSidecar: false})
 			expect(result.overrides.subtitleMode).toBe('sidecar')
 			expect(result.overrides.sponsorBlockMode).toBe('off')
+		})
+	})
+
+	describe('output isolation', () => {
+		it('mutating overrides.embed does not pollute the original input', () => {
+			const input = makeInput({embed: {chapters: true, metadata: false, thumbnail: false, description: false, thumbnailSidecar: false}})
+			const original = {...input.embed}
+			const result = sanitizeJobOptions(input)
+			result.overrides.embed.chapters = true
+			result.overrides.embed.metadata = true
+			expect(input.embed).toEqual(original)
 		})
 	})
 })

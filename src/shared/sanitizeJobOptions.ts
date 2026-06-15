@@ -37,16 +37,18 @@ export function sanitizeJobOptions(input: SanitizeInput): SanitizeResult {
 	const {isSubtitleOnly, hasVideoTrack, resolvedOutputContainer, subtitleMode, subtitleLanguages, embed, sponsorBlockMode} = input
 	const conflicts: SanitizeConflict[] = []
 
-	let {thumbnail, chapters, metadata} = embed
+	let {thumbnail, chapters, metadata, description, thumbnailSidecar} = embed
 	let outSubtitleMode = subtitleMode
 	let outSponsorBlockMode = sponsorBlockMode
 
 	if (isSubtitleOnly) {
-		if (thumbnail || chapters || metadata) {
+		if (thumbnail || chapters || metadata || description || thumbnailSidecar) {
 			conflicts.push({code: 'embedOptionsNoMedia'})
 			thumbnail = false
 			chapters = false
 			metadata = false
+			description = false
+			thumbnailSidecar = false
 		}
 		if (outSponsorBlockMode === 'remove') {
 			conflicts.push({code: 'sponsorBlockNoMedia'})
@@ -67,5 +69,5 @@ export function sanitizeJobOptions(input: SanitizeInput): SanitizeResult {
 		}
 	}
 
-	return {overrides: {embed: {...embed, thumbnail, chapters, metadata}, subtitleMode: outSubtitleMode, sponsorBlockMode: outSponsorBlockMode}, conflicts}
+	return {overrides: {embed: {thumbnail, chapters, metadata, description, thumbnailSidecar}, subtitleMode: outSubtitleMode, sponsorBlockMode: outSponsorBlockMode}, conflicts}
 }
