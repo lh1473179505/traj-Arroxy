@@ -13,7 +13,11 @@ function parseYouTubeVideoId(url: string): string | null {
 		const parsed = new URL(url)
 		const host = parsed.hostname.toLowerCase()
 		if (host === 'youtu.be') return parsed.pathname.slice(1).split('?')[0] || null
-		if (host.endsWith('youtube.com')) return parsed.searchParams.get('v')
+		if (host.endsWith('youtube.com')) {
+			const segments = parsed.pathname.split('/').filter(Boolean)
+			if (segments[0] === 'shorts') return segments[1] ?? null
+			return parsed.searchParams.get('v')
+		}
 		return null
 	} catch {
 		return null

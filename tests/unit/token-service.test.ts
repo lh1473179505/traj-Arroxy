@@ -103,6 +103,38 @@ describe('TokenService.mintTokenForUrl', () => {
 	})
 })
 
+describe('TokenService.mintTokenForUrl — YouTube shorts', () => {
+	it('extracts 11-char video id from /shorts/ URL instead of passing the full URL', async () => {
+		const provider = makeProvider({getVisitorData: vi.fn().mockResolvedValue('')})
+		const service = new TokenService(provider)
+
+		await service.mintTokenForUrl('https://www.youtube.com/shorts/ScsahA7OzVo')
+
+		expect(provider.mintToken).toHaveBeenCalledOnce()
+		const binding = provider.mintToken.mock.calls[0][0]
+		expect(binding).toBe('ScsahA7OzVo')
+		expect(binding).toHaveLength(11)
+	})
+
+	it('still extracts video id from watch URL when visitorData is empty', async () => {
+		const provider = makeProvider({getVisitorData: vi.fn().mockResolvedValue('')})
+		const service = new TokenService(provider)
+
+		await service.mintTokenForUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+
+		expect(provider.mintToken.mock.calls[0][0]).toBe('dQw4w9WgXcQ')
+	})
+
+	it('still extracts video id from youtu.be URL when visitorData is empty', async () => {
+		const provider = makeProvider({getVisitorData: vi.fn().mockResolvedValue('')})
+		const service = new TokenService(provider)
+
+		await service.mintTokenForUrl('https://youtu.be/dQw4w9WgXcQ')
+
+		expect(provider.mintToken.mock.calls[0][0]).toBe('dQw4w9WgXcQ')
+	})
+})
+
 describe('TokenService.invalidateCache', () => {
 	it('forces re-mint on next mintTokenForUrl call', async () => {
 		const provider = makeProvider()
